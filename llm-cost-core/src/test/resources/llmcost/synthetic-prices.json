@@ -1,0 +1,51 @@
+{
+  "units": {
+    "input_tokens": {"per": 1000000, "price_key": "input_mtok", "dimensions": {"family": "tokens", "direction": "input"}},
+    "output_tokens": {"per": 1000000, "price_key": "output_mtok", "dimensions": {"family": "tokens", "direction": "output"}},
+    "cache_read_tokens": {"per": 1000000, "price_key": "cache_read_mtok", "dimensions": {"family": "tokens", "direction": "input", "token_type": "cache_read"}},
+    "input_audio_tokens": {"per": 1000000, "price_key": "input_audio_mtok", "dimensions": {"family": "tokens", "direction": "input", "modality": "audio"}},
+    "cache_audio_read_tokens": {"per": 1000000, "price_key": "cache_audio_read_mtok", "dimensions": {"family": "tokens", "direction": "input", "modality": "audio", "token_type": "cache_read"}},
+    "web_searches": {"per": 1000, "price_key": "web_searches_kcount", "dimensions": {"family": "tool_calls", "tool_type": "web_search"}},
+    "input_audio_seconds": {"per": 3600, "price_key": "input_audio_seconds", "dimensions": {"family": "durations", "direction": "input"}},
+    "requests": {"per": 1000, "price_key": "requests_kcount", "dimensions": {"family": "requests"}}
+  },
+  "providers": [
+    {
+      "id": "alpha", "name": "Alpha", "api_pattern": "https://api\\.alpha\\.example",
+      "model_match": {"starts_with": "ALPHA-"}, "provider_match": {"contains": "alpha"},
+      "models": [
+        {"id": "alpha-tiers", "match": {"equals": "Alpha-Tiers"}, "prices": {
+          "input_mtok": {"base": 1, "tiers": [{"start": 500000, "price": 3}, {"start": 100000, "price": 2}, {"start": 1000000, "price": 5}]},
+          "output_mtok": {"base": 3, "tiers": [{"start": 200000, "price": 5}, {"start": 1000000, "price": 8}]},
+          "requests_kcount": 7}},
+        {"id": "alpha-clock", "match": {"or": [{"equals": "alpha-clock"}, {"regex": "^alpha-clock-\\d{8}$"}]}, "prices": [
+          {"constraint": {"start_date": "2026-03-01"}, "prices": {"input_mtok": 1}},
+          {"constraint": {"start_date": "2026-06-01"}, "prices": {"input_mtok": 2}},
+          {"constraint": {"start_time": "22:00:00Z", "end_time": "02:00:00Z"}, "prices": {"input_mtok": 0.5}},
+          {"constraint": {"start_time": "10:00:00+09:00", "end_time": "11:30:00+05:30"}, "prices": {"input_mtok": 0.25}},
+          {"constraint": {"start_time": "12:00:00", "end_time": "12:00:01"}, "prices": {"input_mtok": 0.125}}]},
+        {"id": "alpha-audio", "match": {"and": [{"contains": "audio"}, {"ends_with": "-X"}]}, "prices": {
+          "input_mtok": 0.1, "cache_read_mtok": 0.01, "input_audio_mtok": 0.7, "cache_audio_read_mtok": 0.07,
+          "input_audio_seconds": 0.1111111111111, "web_searches_kcount": 10}},
+        {"id": "alpha-variant", "match": {"equals": "alpha-variant"}, "prices": {"input_mtok": 4, "output_mtok": 8}, "price_variants": [
+          {"when": {"tier": "flex", "region": "eu"}, "prices": {"input_mtok": 3}},
+          {"when": {"tier": "flex"}, "constraint": {"start_date": "2026-05-01"}, "prices": {"input_mtok": 2, "output_mtok": null, "web_searches_kcount": 1}},
+          {"when": {"tier": "flex"}, "prices": {"output_mtok": 6}}]},
+        {"id": "alpha-dated", "match": {"equals": "alpha-dated-2025-12-11"}, "prices": {"input_mtok": 1}},
+        {"id": "alpha-no-ancestor", "match": {"equals": "alpha-no-ancestor"}, "prices": {"cache_read_mtok": 1}},
+        {"id": "alpha-no-join", "match": {"equals": "alpha-no-join"}, "prices": {"input_mtok": 1, "cache_read_mtok": 1, "input_audio_mtok": 1}},
+        {"id": "alpha-unknown-rate", "match": {"equals": "alpha-unknown-rate"}, "prices": {"input_mtok": 1, "hologram_mtok": 9}},
+        {"id": "alpha-free", "match": {"equals": "alpha-free"}, "prices": {}}
+      ]
+    },
+    {
+      "id": "beta", "name": "Beta", "api_pattern": "https://(.*\\.)?beta\\.example", "fallback_model_providers": ["missing", "alpha"],
+      "models": [{"id": "beta-own", "match": {"starts_with": "beta-"}, "prices": {"input_mtok": 9}}]
+    },
+    {
+      "id": "gamma", "name": "Gamma", "api_pattern": "gamma\\.example", "fallback_model_providers": ["beta"],
+      "provider_match": {"or": [{"equals": "gamma-cloud"}, {"contains": "alpha"}]},
+      "models": []
+    }
+  ]
+}
