@@ -1,0 +1,56 @@
+name: Publish to Maven Central
+
+# A published GitHub release uploads to the Central Portal, where the files wait for a manual Publish. 
+# A manual run only builds, and signs with a throwaway key.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: The tag must match the version
+        if: github.event_name == 'release'
+        run: test "v$(mvn -q -N help:evaluate -Dexpression=project.version -DforceStdout)" = "$GITHUB_REF_NAME"
+      - name: Dry run
+        if: github.event_name != 'release'
+        run: |
+          export GNUPGHOME="$(mktemp -d)" MAVEN_GPG_PASSPHRASE=dry-run
+          gpg --batch --passphrase dry-run --quick-generate-key 'Dry run <dry-run@example.com>' rsa3072 sign 1d
+          MAVEN_GPG_KEY="$(gpg --batch --pinentry-mode loopback --passphrase dry-run --armor --export-secret-keys)"
+          export MAVEN_GPG_KEY
+          mvn -B -ntp -Prelease clean verify
+          find . -path '*/target/*.asc' -print | sort
+          find . -path '*/target/*.asc' -print0 | while IFS= read -r -d '' f; do
+            case "$f" in *.pom.asc) continue ;; esac
+            gpg --batch --verify "$f" "${f%.asc}"
+          done
+      - name: Upload to the Central Portal
+        if: github.event_name == 'release'
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          MAVEN_GPG_KEY: ${{ secrets.MAVEN_GPG_KEY }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          cat > "$RUNNER_TEMP/settings.xml" <<'XML'
+          <settings><servers><server>
+            <id>central</id>
+            <username>${env.CENTRAL_USERNAME}</username>
+            <password>${env.CENTRAL_PASSWORD}</password>
+          </server></servers></settings>
+          XML
+          mvn -B -ntp -s "$RUNNER_TEMP/settings.xml" -Prelease clean deploy
