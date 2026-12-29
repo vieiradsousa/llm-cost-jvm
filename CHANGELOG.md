@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 - Offline price calculation with the semantics of genai-prices 0.4.1: provider and model matching, dated and
   time-of-day prices, tiers, overlapping token categories, per-request costs and request-specific variants.

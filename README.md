@@ -13,14 +13,19 @@ prices and pricing logic are always theirs and current, and it can also price a 
 library if you do not want a network call, or do not want usage data to leave your process, and accept that you must
 update the prices yourself.
 
-## Build
+## Install
 
-Build with JDK 21. The classes target Java 17, and the tests pass on Java 17 and 21. The library is not on
-Maven Central yet, so build it from source.
+From Maven Central. It needs Java 17 or newer; the tests pass on Java 17 and 21.
 
-```sh
-mvn clean verify
+```xml
+<dependency>
+  <groupId>io.github.vieiradsousa</groupId>
+  <artifactId>llm-cost-core</artifactId> <!-- or llm-cost-micrometer -->
+  <version>0.1.0</version>
+</dependency>
 ```
+
+To build from source, run `mvn clean verify` with JDK 21.
 
 | Module | Contents | Dependencies |
 | --- | --- | --- |
